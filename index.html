@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pickleball Scoring, Position &amp; Quiz Simulator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-soft: #1e293b;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --accent: #38bdf8;
+    --accent-2: #22d3ee;
+    --serve: #fbbf24;
+    --court: #2563eb;
+    --kitchen: #f97316;
+    --good: #22c55e;
+    --bad: #ef4444;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --line: #ffffff;
+    --radius: 14px;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #16243f 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+  header.app-header {
+    max-width: 1100px;
+    margin: 0 auto 20px;
+    text-align: center;
+  }
+  header.app-header h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+    letter-spacing: .5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header.app-header p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
+
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel), var(--bg-soft));
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 1.1rem; color: var(--accent); }
+
+  /* ---------- Setup ---------- */
+  .seg {
+    display: inline-flex;
+    background: var(--panel-2);
+    border-radius: 999px;
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 8px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: .95rem;
+    transition: .2s;
+  }
+  .seg button.active { background: var(--accent); color: #06243a; }
+
+  .name-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .team-box {
+    background: var(--panel-2);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .team-box h3 { margin: 0 0 10px; font-size: .95rem; }
+  .team-box.teamA h3 { color: #f87171; }
+  .team-box.teamB h3 { color: #60a5fa; }
+  label { display: block; font-size: .78rem; color: var(--muted); margin: 8px 0 4px; }
+  input[type="text"] {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: #0f1a2e;
+    color: var(--text);
+    font-size: .95rem;
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .grow { flex: 1 1 auto; }
+
+  button.btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 18px;
+    font-weight: 700;
+    font-size: .95rem;
+    cursor: pointer;
+    transition: transform .08s, filter .15s;
+    color: #06243a;
+    background: var(--accent);
+  }
+  button.btn:hover { filter: brightness(1.08); }
+  button.btn:active { transform: translateY(1px); }
+  button.btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid rgba(255,255,255,.12); }
+  button.btn.good { background: var(--good); color: #06270f; }
+  button.btn.bad { background: var(--bad); color: #2a0606; }
+  button.btn.warn { background: var(--serve); color: #3b2600; }
+  button.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- Top tabs ---------- */
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tabs button {
+    flex: 1 1 0;
+    min-width: 120px;
+    border: 1px solid rgba(255,255,255,.1);
+    background: var(--panel-2);
+    color: var(--muted);
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+  }
+  .tabs button.active {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: #06243a;
+    border-color: transparent;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ---------- Scoreboard ---------- */
+  .scoreboard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .score-main {
+    font-size: clamp(2.2rem, 7vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-caption { color: var(--muted); font-size: .82rem; text-transform: uppercase; letter-spacing: 1px; }
+  .serve-info {
+    text-align: right;
+    font-size: .95rem;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--serve);
+    color: #3b2600;
+    font-weight: 700;
+    font-size: .85rem;
+  }
+  .winner-banner {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, var(--good), #16a34a);
+    color: #fff;
+    font-weight: 800;
+    text-align: center;
+    font-size: 1.15rem;
+  }
+
+  /* ---------- Court ---------- */
+  .court-wrap { display: flex; justify-content: center; }
+  .court {
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 5 / 7;
+    background: var(--court);
+    border: 5px solid var(--line);
+    border-radius: 8px;
+    display: grid;
+    grid-template-rows: 1fr 0.42fr 0.42fr 1fr;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  /* center net line */
+  .court::after {
+    content: "NET";
+    position: absolute;
+    top: 50%;
+    left: 0; right: 0;
+    transform: translateY(-50%);
+    height: 6px;
+    background: repeating-linear-gradient(90deg,#fff 0 14px, #1e293b 14px 22px);
+    text-align: center;
+    color: transparent;
+    z-index: 3;
+  }
+  .net-label {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    background: #0f172a;
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    z-index: 4;
+    letter-spacing: 2px;
+  }
+  .court-row { display: grid; grid-template-columns: 1fr 1fr; position: relative; }
+  .kitchen {
+    background: rgba(249,115,22,.55);
+    position: relative;
+  }
+  .kitchen.top { border-bottom: 3px solid var(--line); }
+  .kitchen.bottom { border-top: 3px solid var(--line); }
+  .kitchen .kz-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .62rem; font-weight: 700; color: #fff;
+    letter-spacing: 1px; opacity: .9; text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    pointer-events: none;
+  }
+  .cell {
+    border: 1px solid rgba(255,255,255,.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    position: relative;
+    min-height: 60px;
+  }
+  .player-chip {
+    background: rgba(15,23,42,.82);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 8px 10px;
+    text-align: center;
+    min-width: 84px;
+    max-width: 95%;
+    transition: .25s;
+    position: relative;
+  }
+  .player-chip .pname { font-weight: 700; font-size: .9rem; word-break: break-word; }
+  .player-chip .pmeta { font-size: .68rem; color: var(--muted); margin-top: 2px; }
+  .player-chip.teamA { box-shadow: inset 0 0 0 2px rgba(248,113,113,.7); }
+  .player-chip.teamB { box-shadow: inset 0 0 0 2px rgba(96,165,250,.7); }
+  .player-chip.serving {
+    border-color: var(--serve);
+    box-shadow: 0 0 0 2px var(--serve), 0 0 22px 4px rgba(251,191,36,.65);
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 2px var(--serve), 0 0 18px 2px rgba(251,191,36,.55); }
+    50% { box-shadow: 0 0 0 2px var(--serve), 0 0 26px 8px rgba(251,191,36,.85); }
+  }
+  .ball {
+    position: absolute;
+    top: -10px; right: -10px;
+    width: 22px; height: 22px;
+    background: radial-gradient(circle at 35% 30%, #fde68a, var(--serve));
+    border-radius: 50%;
+    border: 1px solid #b45309;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  }
+  .side-tag {
+    position: absolute;
+    top: 4px; left: 6px;
+    font-size: .6rem;
+    color: rgba(255,255,255,.6);
+    letter-spacing: 1px;
+  }
+  .team-end-tag {
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,.85);
+    padding: 2px 12px;
+    font-size: .7rem;
+    font-weight: 700;
+    border-radius: 999px;
+    z-index: 5;
+  }
+  .team-end-tag.top { top: 6px; }
+  .team-end-tag.bottom { bottom: 6px; }
+  .team-end-tag.A { color: #f87171; }
+  .team-end-tag.B { color: #60a5fa; }
+
+  /* ---------- Controls ---------- */
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 12px; }
+
+  /* ---------- Quiz ---------- */
+  .quiz-q { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; }
+  .quiz-options { display: grid; gap: 10px; }
+  .quiz-options button {
+    text-align: left;
+    border: 1px solid rgba(255,255,255,.14);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 13px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: .98rem;
+    transition: .15s;
+  }
+  .quiz-options button:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz-options button.correct { background: rgba(34,197,94,.25); border-color: var(--good); }
+  .quiz-options button.incorrect { background: rgba(239,68,68,.25); border-color: var(--bad); }
+  .quiz-feedback { margin-top: 16px; padding: 12px 14px; border-radius: 10px; font-weight: 600; display: none; }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.good { background: rgba(34,197,94,.18); border: 1px solid var(--good); }
+  .quiz-feedback.bad { background: rgba(239,68,68,.18); border: 1px solid var(--bad); }
+  .quiz-feedback small { display:block; color: var(--muted); font-weight: 400; margin-top: 6px; }
+  .quiz-stats { display: flex; gap: 18px; margin-bottom: 14px; color: var(--muted); font-size: .9rem; }
+  .quiz-stats b { color: var(--text); }
+  .cat-filter { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .cat-filter label { display:flex; align-items:center; gap:6px; margin:0; font-size:.85rem; color:var(--text); background:var(--panel-2); padding:6px 10px; border-radius:8px; cursor:pointer; }
+
+  /* ---------- History ---------- */
+  .log {
+    max-height: 240px;
+    overflow-y: auto;
+    background: #0c1424;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: .88rem;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+  .log .entry { padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.07); }
+  .log .entry:last-child { border-bottom: none; }
+  .log .entry .r { color: var(--accent); font-weight: 700; }
+  .log .entry.sideout { color: var(--serve); }
+  .log .entry.win { color: var(--good); font-weight: 700; }
+  .log .empty { color: var(--muted); }
+
+  /* ---------- Audio toggle ---------- */
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .switch .track {
+    width: 46px; height: 26px; border-radius: 999px; background: var(--panel-2);
+    position: relative; transition: .2s; border: 1px solid rgba(255,255,255,.15);
+  }
+  .switch .track .knob {
+    position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--muted); transition: .2s;
+  }
+  .switch.on .track { background: var(--good); }
+  .switch.on .track .knob { left: 22px; background: #fff; }
+  .switch .lbl { font-size: .9rem; }
+
+  footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 8px; }
+
+  @media (max-width: 620px) {
+    .name-grid { grid-template-columns: 1fr; }
+    .scoreboard { flex-direction: column; align-items: flex-start; }
+    .serve-info { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>🏓 Pickleball Scoring, Position &amp; Quiz Simulator</h1>
+  <p>Learn scoring, server rotation, positioning, the kitchen, and faults — by doing.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ SETUP ============ -->
+  <section class="card" id="setupCard">
+    <h2>1 · Game Setup</h2>
+    <div class="seg" id="modeSeg" role="tablist" aria-label="Game format">
+      <button data-mode="doubles" class="active">Doubles</button>
+      <button data-mode="singles">Singles</button>
+    </div>
+
+    <div class="name-grid">
+      <div class="team-box teamA">
+        <h3>🔴 Team A</h3>
+        <label for="a1">Player 1</label>
+        <input type="text" id="a1" value="Alice" maxlength="16" />
+        <div id="a2wrap">
+          <label for="a2">Player 2</label>
+          <input type="text" id="a2" value="Aaron" maxlength="16" />
+        </div>
+      </div>
+      <div class="team-box teamB">
+        <h3>🔵 Team B</h3>
+        <label for="b1">Player 1</label>
+        <input type="text" id="b1" value="Bella" maxlength="16" />
+        <div id="b2wrap">
+          <label for="b2">Player 2</label>
+          <input type="text" id="b2" value="Ben" maxlength="16" />
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:16px;">
+      <div class="row grow">
+        <label style="margin:0;">Points to win</label>
+        <input type="text" id="winTarget" value="11" style="width:64px;" />
+      </div>
+      <div class="switch on" id="audioSwitch" role="switch" aria-checked="true" tabindex="0">
+        <span class="track"><span class="knob"></span></span>
+        <span class="lbl">🔊 Audio Referee: <b id="audioState">On</b></span>
+      </div>
+      <button class="btn" id="startBtn">▶ Start Game</button>
+    </div>
+  </section>
+
+  <!-- ============ TABS ============ -->
+  <div class="tabs hidden" id="tabs">
+    <button data-tab="practice" class="active">🎮 Practice Mode</button>
+    <button data-tab="quiz">🧠 Quiz Mode</button>
+  </div>
+
+  <!-- ============ PRACTICE ============ -->
+  <div id="practicePanel" class="hidden">
+
+    <section class="card">
+      <h2>Scoreboard</h2>
+      <div class="scoreboard">
+        <div>
+          <div class="score-main" id="scoreMain">0 – 0 – 2</div>
+          <div class="score-caption" id="scoreCaption">Server / Receiver / Server #</div>
+        </div>
+        <div class="serve-info">
+          <div class="badge" id="serveBadge">Serving: —</div>
+          <div style="margin-top:8px; color:var(--muted); font-size:.85rem;" id="serveFrom">from the Right court</div>
+        </div>
+      </div>
+      <div class="winner-banner hidden" id="winnerBanner"></div>
+    </section>
+
+    <section class="card">
+      <h2>Court View</h2>
+      <div class="court-wrap">
+        <div class="court" id="court">
+          <span class="net-label">NET</span>
+          <span class="team-end-tag top" id="topTag">Team</span>
+          <span class="team-end-tag bottom" id="botTag">Team</span>
+
+          <!-- Top team back row -->
+          <div class="court-row" id="rowTopBack">
+            <div class="cell" data-pos="top-left"><span class="side-tag">L</span></div>
+            <div class="cell" data-pos="top-right"><span class="side-tag">R</span></div>
+          </div>
+          <!-- Top kitchen -->
+          <div class="kitchen top"><span class="kz-label">NON-VOLLEY ZONE (KITCHEN)</span></div>
+          <!-- Bottom kitchen -->
+          <div class="kitchen bottom"><span class="kz-label">NON-VOLLEY ZONE (KITCHEN)</span></div>
+          <!-- Bottom team back row -->
+          <div class="court-row" id="rowBotBack">
+            <div class="cell" data-pos="bot-left"><span class="side-tag">L</span></div>
+            <div class="cell" data-pos="bot-right"><span class="side-tag">R</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Rally Outcome</h2>
+      <div class="controls">
+        <button class="btn good" id="btnServeWin">✅ Serving Team Wins Point</button>
+        <button class="btn bad" id="btnRecvWin">🔁 Receiving Team Wins Rally</button>
+        <button class="btn warn" id="btnLet">↩ Let Serve (Replay)</button>
+        <button class="btn secondary" id="btnUndo">⤺ Undo</button>
+        <button class="btn secondary" id="btnSpeak">🔊 Re-announce Score</button>
+        <button class="btn secondary" id="btnReset">♻ New Game / Reset</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div id="quizPanel" class="hidden">
+    <section class="card">
+      <h2>Quiz Mode</h2>
+      <div class="quiz-stats">
+        <span>Score: <b id="qScore">0</b></span>
+        <span>Answered: <b id="qTotal">0</b></span>
+        <span>Streak: <b id="qStreak">0</b></span>
+        <span>Accuracy: <b id="qAcc">—</b></span>
+      </div>
+      <div class="cat-filter" id="catFilter">
+        <label><input type="checkbox" value="scoring" checked /> Scoring &amp; Rotation</label>
+        <label><input type="checkbox" value="kitchen" checked /> Kitchen Rules</label>
+        <label><input type="checkbox" value="faults" checked /> Faults &amp; General</label>
+      </div>
+      <div class="quiz-q" id="quizQuestion">Click “New Question” to begin.</div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+      <div class="row" style="margin-top:16px;">
+        <button class="btn" id="btnNewQ">🎲 New Question</button>
+        <button class="btn secondary" id="btnRepeatQ">🔊 Read Question</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ HISTORY ============ -->
+  <section class="card hidden" id="historyCard">
+    <h2>📜 Game History Log</h2>
+    <div class="log" id="log"><div class="empty">No rallies yet — start playing.</div></div>
+  </section>
+
+  <footer>Built for learning · Audio uses your browser’s built-in speech synthesis · No data leaves your device.</footer>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const State = {
+  mode: "doubles",            // "doubles" | "singles"
+  names: { a1:"Alice", a2:"Aaron", b1:"Bella", b2:"Ben" },
+  winTarget: 11,
+  audio: true,
+
+  // live game
+  scoreA: 0,                  // points for team A
+  scoreB: 0,                  // points for team B
+  servingTeam: "A",          // "A" | "B"
+  serverNum: 2,               // 1 or 2 (doubles); always 1 conceptually in singles
+  // For doubles we track which physical player occupies which side per team.
+  // pos[team] = { right: <playerKey>, left: <playerKey> }
+  pos: { A:{ right:"a1", left:"a2" }, B:{ right:"b1", left:"b2" } },
+  rally: 0,
+  over: false,
+  history: [],                // snapshots for undo
+};
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+function nameOf(key){
+  return State.names[key] || key;
+}
+function teamScore(team){ return team === "A" ? State.scoreA : State.scoreB; }
+function otherTeam(team){ return team === "A" ? "B" : "A"; }
+
+/* The serving player is whoever is on the correct side for the serving team's score.
+   Even serving-team score => serve from RIGHT, odd => serve from LEFT. */
+function servingSide(){
+  const s = teamScore(State.servingTeam);
+  return (s % 2 === 0) ? "right" : "left";
+}
+function servingPlayerKey(){
+  if (State.mode === "singles"){
+    // single player per team; key is a1/b1
+    return State.servingTeam === "A" ? "a1" : "b1";
+  }
+  const side = servingSide();
+  return State.pos[State.servingTeam][side];
+}
+
+/* =========================================================
+   AUDIO REFEREE
+   ========================================================= */
+const NUM_WORDS = ["zero","one","two","three","four","five","six","seven","eight",
+  "nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen",
+  "seventeen","eighteen","nineteen","twenty","twenty-one"];
+function numWord(n){ return NUM_WORDS[n] !== undefined ? NUM_WORDS[n] : String(n); }
+
+function speak(text){
+  if (!State.audio) return;
+  if (!("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95; u.pitch = 1.0; u.volume = 1.0;
+    window.speechSynthesis.speak(u);
+  } catch(e){ /* ignore */ }
+}
+
+function spokenScore(){
+  if (State.over){
+    const w = State.scoreA > State.scoreB ? "Team A" : "Team B";
+    return `Game. ${w} wins, ${numWord(Math.max(State.scoreA,State.scoreB))} to ${numWord(Math.min(State.scoreA,State.scoreB))}.`;
+  }
+  const sv = teamScore(State.servingTeam);
+  const rc = teamScore(otherTeam(State.servingTeam));
+  if (State.mode === "singles"){
+    return `${numWord(sv)}, ${numWord(rc)}.`;
+  }
+  return `${numWord(sv)}, ${numWord(rc)}, ${numWord(State.serverNum)}.`;
+}
+
+/* =========================================================
+   SCORE STRING (display)
+   ========================================================= */
+function scoreString(){
+  const sv = teamScore(State.servingTeam);
+  const rc = teamScore(otherTeam(State.servingTeam));
+  if (State.mode === "singles") return `${sv} – ${rc}`;
+  return `${sv} – ${rc} – ${State.serverNum}`;
+}
+
+/* =========================================================
+   GAME LOGIC
+   ========================================================= */
+function pushHistory(){
+  State.history.push(JSON.stringify({
+    scoreA:State.scoreA, scoreB:State.scoreB, servingTeam:State.servingTeam,
+    serverNum:State.serverNum, pos:State.pos, rally:State.rally, over:State.over
+  }));
+  if (State.history.length > 100) State.history.shift();
+}
+
+function checkWin(){
+  const target = State.winTarget;
+  const hi = Math.max(State.scoreA, State.scoreB);
+  const lo = Math.min(State.scoreA, State.scoreB);
+  if (hi >= target && (hi - lo) >= 2){
+    State.over = true;
+    return true;
+  }
+  return false;
+}
+
+/* Serving team wins the rally -> point scored, server switches sides (swap left/right). */
+function servingTeamScores(){
+  if (State.over) return;
+  State.rally++;
+  const team = State.servingTeam;
+  if (team === "A") State.scoreA++; else State.scoreB++;
+
+  // serving team switches sides (only meaningful in doubles)
+  if (State.mode === "doubles"){
+    const p = State.pos[team];
+    [p.left, p.right] = [p.right, p.left];
+  }
+
+  let logMsg = `Team ${team} (${nameOf(servingPlayerKey())}) scores. Score: ${scoreString()}.`;
+  let cls = "";
+  if (checkWin()){
+    cls = "win";
+    logMsg = `Team ${team} scores the winning point! Final: ${displayFinal()}.`;
+    addLog(logMsg, cls);
+    render();
+    speak(spokenScore());
+    return;
+  }
+  logMsg += " Serving team switches sides.";
+  addLog(logMsg, cls);
+  render();
+  speak(spokenScore());
+}
+
+/* Receiving team wins the rally.
+   Doubles: if server #1 -> goes to server #2 (same team, NO side switch, NO point).
+            if server #2 -> SIDE OUT, serve passes to other team at their current positions, serverNum=1.
+   Singles: SIDE OUT immediately (serve passes to other player). */
+function receivingTeamWinsRally(){
+  if (State.over) return;
+  State.rally++;
+  const team = State.servingTeam;
+
+  if (State.mode === "singles"){
+    State.servingTeam = otherTeam(team);
+    addLog(`Side out! Rally won by receiver. Serve passes to Team ${State.servingTeam}. Score: ${scoreString()}.`, "sideout");
+    render();
+    speak("Side out. " + spokenScore());
+    return;
+  }
+
+  // doubles
+  if (State.serverNum === 1){
+    State.serverNum = 2;
+    addLog(`Rally lost by server 1. Second server (Team ${team}) now serves. Score: ${scoreString()}.`, "");
+    render();
+    speak("Second server. " + spokenScore());
+  } else {
+    // side out
+    State.servingTeam = otherTeam(team);
+    State.serverNum = 1;
+    addLog(`Side out! Serve passes to Team ${State.servingTeam}, server 1. Score: ${scoreString()}.`, "sideout");
+    render();
+    speak("Side out. " + spokenScore());
+  }
+}
+
+function letServe(){
+  if (State.over) return;
+  State.rally++;
+  addLog(`Let serve — replay the serve. Score unchanged: ${scoreString()}.`, "");
+  // No score / position change. (Note: modern USAP removed service lets, included for learning.)
+  render();
+  speak("Let. Replay the serve.");
+}
+
+function displayFinal(){
+  const hi = Math.max(State.scoreA, State.scoreB);
+  const lo = Math.min(State.scoreA, State.scoreB);
+  const w = State.scoreA > State.scoreB ? "A":"B";
+  return `Team ${w} ${hi}–${lo}`;
+}
+
+function undo(){
+  if (State.history.length === 0) return;
+  const snap = JSON.parse(State.history.pop());
+  Object.assign(State, snap);
+  // remove last log line
+  if (logEntries.length){ logEntries.pop(); renderLog(); }
+  render();
+}
+
+/* =========================================================
+   LOG
+   ========================================================= */
+let logEntries = [];
+function addLog(msg, cls){
+  logEntries.push({ rally: State.rally, msg, cls: cls||"" });
+  renderLog();
+}
+function renderLog(){
+  const el = $("#log");
+  if (logEntries.length === 0){ el.innerHTML = '<div class="empty">No rallies yet — start playing.</div>'; return; }
+  el.innerHTML = logEntries.map(e =>
+    `<div class="entry ${e.cls}"><span class="r">Rally ${e.rally}:</span> ${escapeHtml(e.msg)}</div>`
+  ).join("");
+  el.scrollTop = el.scrollHeight;
+}
+function escapeHtml(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* =========================================================
+   RENDER COURT + SCORE
+   ========================================================= */
+function clearCells(){
+  $$(".cell").forEach(c => {
+    c.querySelectorAll(".player-chip").forEach(p => p.remove());
+  });
+}
+function makeChip(playerKey, team, isServer){
+  const chip = document.createElement("div");
+  chip.className = `player-chip team${team}` + (isServer ? " serving" : "");
+  chip.innerHTML = `<div class="pname">${escapeHtml(nameOf(playerKey))}</div>
+    <div class="pmeta">Team ${team}${isServer ? " · SERVER" : ""}</div>`;
+  if (isServer){
+    const ball = document.createElement("div");
+    ball.className = "ball"; ball.textContent = "🏓";
+    chip.appendChild(ball);
+  }
+  return chip;
+}
+function placeChip(posSel, chip){ $(`.cell[data-pos="${posSel}"]`).appendChild(chip); }
+
+function render(){
+  // ----- scoreboard -----
+  $("#scoreMain").textContent = State.over
+    ? displayFinal()
+    : scoreString();
+  $("#scoreCaption").textContent = State.over
+    ? "Game Over"
+    : (State.mode === "doubles" ? "Server score / Receiver score / Server #" : "Server score / Receiver score");
+
+  const serverKey = servingPlayerKey();
+  $("#serveBadge").textContent = State.over ? "Game Over" : `Serving: ${nameOf(serverKey)} (Team ${State.servingTeam})`;
+  $("#serveFrom").textContent = State.over ? "" :
+    (State.mode === "doubles"
+      ? `Serving from the ${servingSide() === "right" ? "Right" : "Left"} court · Server #${State.serverNum}`
+      : `Serving from the ${servingSide() === "right" ? "Right" : "Left"} court`);
+
+  // winner banner
+  const wb = $("#winnerBanner");
+  if (State.over){
+    wb.classList.remove("hidden");
+    wb.textContent = `🏆 ${displayFinal()} wins! (win by 2, to ${State.winTarget})`;
+  } else { wb.classList.add("hidden"); }
+
+  // disable controls if over
+  ["#btnServeWin","#btnRecvWin","#btnLet"].forEach(id => { $(id).disabled = State.over; });
+
+  // ----- court -----
+  clearCells();
+  // Team A on top, Team B on bottom. (Note: in real play teams switch ends at certain points;
+  // this simulator keeps A on top for visual clarity and focuses on serve rotation/sides.)
+  $("#topTag").textContent = "Team A";
+  $("#topTag").className = "team-end-tag top A";
+  $("#botTag").textContent = "Team B";
+  $("#botTag").className = "team-end-tag bottom B";
+
+  const serverKeyNow = serverKey;
+
+  if (State.mode === "doubles"){
+    // Top team A: left/right
+    placeChip("top-left",  makeChip(State.pos.A.left,  "A", !State.over && State.servingTeam==="A" && State.pos.A.left===serverKeyNow));
+    placeChip("top-right", makeChip(State.pos.A.right, "A", !State.over && State.servingTeam==="A" && State.pos.A.right===serverKeyNow));
+    placeChip("bot-left",  makeChip(State.pos.B.left,  "B", !State.over && State.servingTeam==="B" && State.pos.B.left===serverKeyNow));
+    placeChip("bot-right", makeChip(State.pos.B.right, "B", !State.over && State.servingTeam==="B" && State.pos.B.right===serverKeyNow));
+  } else {
+    // singles: each player stands on the side matching their own team's score
+    const aSide = (State.scoreA % 2 === 0) ? "right" : "left";
+    const bSide = (State.scoreB % 2 === 0) ? "right" : "left";
+    placeChip(aSide === "right" ? "top-right" : "top-left",
+      makeChip("a1","A", !State.over && State.servingTeam==="A"));
+    placeChip(bSide === "right" ? "bot-right" : "bot-left",
+      makeChip("b1","B", !State.over && State.servingTeam==="B"));
+  }
+
+  $("#btnUndo").disabled = State.history.length === 0;
+}
+
+/* =========================================================
+   START / RESET
+   ========================================================= */
+function startGame(){
+  // read names
+  State.names.a1 = $("#a1").value.trim() || "A-Player 1";
+  State.names.a2 = $("#a2").value.trim() || "A-Player 2";
+  State.names.b1 = $("#b1").value.trim() || "B-Player 1";
+  State.names.b2 = $("#b2").value.trim() || "B-Player 2";
+  let wt = parseInt($("#winTarget").value, 10);
+  State.winTarget = (isNaN(wt) || wt < 1) ? 11 : wt;
+
+  resetScores();
+
+  $("#tabs").classList.remove("hidden");
+  $("#practicePanel").classList.remove("hidden");
+  $("#historyCard").classList.remove("hidden");
+  switchTab("practice");
+  render();
+
+  const intro = State.mode === "doubles"
+    ? `Doubles game start. Score zero, zero, two.`
+    : `Singles game start. Score zero, zero.`;
+  speak(intro);
+}
+
+function resetScores(){
+  State.scoreA = 0; State.scoreB = 0;
+  State.servingTeam = "A";
+  State.serverNum = State.mode === "doubles" ? 2 : 1; // 0-0-2 rule for doubles
+  State.pos = { A:{ right:"a1", left:"a2" }, B:{ right:"b1", left:"b2" } };
+  State.rally = 0;
+  State.over = false;
+  State.history = [];
+  logEntries = [];
+  renderLog();
+  const msg = State.mode === "doubles"
+    ? "Game start (0-0-2 rule): Team A serves, server #2 only for the first service turn."
+    : "Game start: Team A serves first.";
+  addLog(msg, "");
+}
+
+/* =========================================================
+   TABS
+   ========================================================= */
+function switchTab(tab){
+  $$("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  $("#practicePanel").classList.toggle("hidden", tab !== "practice");
+  $("#quizPanel").classList.toggle("hidden", tab !== "quiz");
+  $("#historyCard").classList.toggle("hidden", tab === "quiz");
+}
+
+/* =========================================================
+   QUIZ ENGINE
+   ========================================================= */
+const Quiz = { score:0, total:0, streak:0, current:null };
+
+function randInt(n){ return Math.floor(Math.random()*n); }
+function pick(arr){ return arr[randInt(arr.length)]; }
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i=a.length-1;i>0;i--){ const j=randInt(i+1); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+/* ---- Scoring / rotation questions (computed) ---- */
+function genScoringQuestion(){
+  // doubles scenario
+  const sv = randInt(8);          // serving team score
+  const rc = randInt(8);          // receiving team score
+  const serverNum = pick([1,2]);
+  const servingTeam = pick(["Team A","Team B"]);
+  const recvTeam = servingTeam === "Team A" ? "Team B" : "Team A";
+  const outcome = pick(["serve","recv"]);
+
+  let qText, ans, explain;
+  const cur = `${sv}-${rc}-${serverNum}`;
+
+  if (outcome === "serve"){
+    // serving team scores: +1 to server score, server number unchanged, sides switch
+    const nsv = sv + 1;
+    ans = `${nsv}-${rc}-${serverNum}`;
+    qText = `Doubles. Score is ${cur} (${servingTeam} serving). The SERVING team wins the rally. What is the new score call?`;
+    explain = `The serving team scores a point, so the first number increases to ${nsv}. The server number stays ${serverNum}, and the serving partners switch sides. New call: ${ans}.`;
+  } else {
+    if (serverNum === 1){
+      ans = `${sv}-${rc}-2`;
+      qText = `Doubles. Score is ${cur} (${servingTeam} serving, first server). The RECEIVING team wins the rally. What happens?`;
+      explain = `Server 1 loses the rally — no point is scored. Serve passes to the second server on the same team. New call: ${ans} (server #2).`;
+    } else {
+      // server 2 loses -> side out, receiving team now serves, their score becomes the first number
+      ans = `${rc}-${sv}-1`;
+      qText = `Doubles. Score is ${cur} (${servingTeam} serving, second server). The RECEIVING team wins the rally. What is the new score call?`;
+      explain = `Server 2 loses — that's a side out. ${recvTeam} now serves with their score read first: ${rc}, opponents ${sv}, server #1. New call: ${ans}.`;
+    }
+  }
+
+  // build distractors
+  const set = new Set([ans]);
+  const distractors = [];
+  function add(v){ if (v && !set.has(v)){ set.add(v); distractors.push(v); } }
+  add(`${sv+1}-${rc}-${serverNum}`);
+  add(`${sv}-${rc+1}-${serverNum}`);
+  add(`${rc}-${sv}-1`);
+  add(`${sv}-${rc}-${serverNum===1?2:1}`);
+  add(`${rc}-${sv}-2`);
+  add(`${sv+1}-${rc}-${serverNum===1?2:1}`);
+  const opts = shuffle([ans, ...shuffle(distractors).slice(0,3)]);
+  return { category:"scoring", q:qText, options:opts, answer:ans, explain };
+}
+
+/* ---- Static knowledge questions (kitchen + faults) ---- */
+const KNOWLEDGE = [
+  { category:"kitchen",
+    q:"A player steps on the kitchen (non-volley zone) line while hitting a volley. Is this a fault?",
+    options:["Yes — it's a fault","No, the line is in play","Only if both feet are on the line","Only on the serve"],
+    answer:"Yes — it's a fault",
+    explain:"The non-volley zone line is part of the kitchen. Touching it while volleying (hitting the ball out of the air) is a fault." },
+
+  { category:"kitchen",
+    q:"The serve lands directly on the kitchen (non-volley zone) line. What is the call?",
+    options:["Fault — short serve","Good serve, ball is in","Let, replay","Point to the server"],
+    answer:"Fault — short serve",
+    explain:"A serve that lands in the non-volley zone OR on the NVZ line is a fault. (The NVZ line is the only line a serve may not touch.)" },
+
+  { category:"kitchen",
+    q:"A serve lands on the baseline of the correct service court. Is it good?",
+    options:["Yes — baseline is in","No, baseline is out on a serve","Only in singles","It's a let"],
+    answer:"Yes — baseline is in",
+    explain:"All other lines (baseline, sidelines, centerline) are good on a serve. Only the non-volley zone line is out for the serve." },
+
+  { category:"kitchen",
+    q:"A player hits a volley, and AFTER the follow-through their momentum carries them into the kitchen. Fault?",
+    options:["Yes — momentum into the NVZ is a fault","No, the ball was already hit","Only if they touch the line","Only in tournament play"],
+    answer:"Yes — momentum into the NVZ is a fault",
+    explain:"If momentum from a volley causes you to touch the NVZ (or its line), it's a fault — even after the ball is gone, even if it's your paddle, hat, or anything you're wearing." },
+
+  { category:"kitchen",
+    q:"May a player stand in the kitchen and hit a ball that has bounced (a groundstroke)?",
+    options:["Yes — that's legal","No, you can never be in the kitchen","Only on the serve return","Only the non-serving team"],
+    answer:"Yes — that's legal",
+    explain:"You may stand in the non-volley zone any time to play a ball that has bounced. The kitchen only restricts VOLLEYS (hitting before the bounce)." },
+
+  { category:"faults",
+    q:"What is the 'two-bounce rule' (double-bounce rule) in pickleball?",
+    options:[
+      "The serve must bounce, and the return must bounce, before volleys are allowed",
+      "The ball may bounce twice on each side",
+      "You get two serves like in tennis",
+      "Each rally must have at least two bounces"],
+    answer:"The serve must bounce, and the return must bounce, before volleys are allowed",
+    explain:"After the serve, the receiving team must let it bounce, and the serving team must let the return bounce. Only after these two bounces may either side volley." },
+
+  { category:"faults",
+    q:"The serve is hit and the ball clips the top of the net, then lands in the correct service court (in play). What is the call?",
+    options:["Play on — it's a live ball (no let)","Let — replay the serve","Fault on the server","Point to the receiver"],
+    answer:"Play on — it's a live ball (no let)",
+    explain:"Under current USA Pickleball rules, service lets were eliminated. A serve that touches the net and lands in is live and in play." },
+
+  { category:"faults",
+    q:"In doubles, who is allowed to call the score before serving?",
+    options:["The server, out loud, before serving","The referee only","The receiving team","No one — it's silent"],
+    answer:"The server, out loud, before serving",
+    explain:"The server must call the full score (server score, receiver score, server number) before serving in doubles. In singles, two numbers are called." },
+
+  { category:"faults",
+    q:"A returned ball hits a player (their body) while they are standing IN BOUNDS, before it bounces. What is the call?",
+    options:["Fault on the player who was hit","Replay the point","No fault — play continues","Fault on the player who hit it"],
+    answer:"Fault on the player who was hit",
+    explain:"If a ball strikes a player or anything they're wearing/carrying before it bounces, it's a fault on that player — regardless of whether they were in or out of bounds." },
+
+  { category:"faults",
+    q:"What is the standard game format for most recreational pickleball?",
+    options:["Play to 11, win by 2","Play to 15, win by 1","Best of 3 sets","Play to 21, win by 2"],
+    answer:"Play to 11, win by 2",
+    explain:"Standard games go to 11 points and must be won by 2. Tournament medal matches are sometimes to 15 or 21, still win by 2." },
+
+  { category:"scoring",
+    q:"In doubles, why does the game start at 0-0-2 instead of 0-0-1?",
+    options:[
+      "The first serving team gets only one server (starts as 'server 2') to offset the advantage",
+      "It's a typo convention",
+      "Because there are two players",
+      "To match the receiving team's score"],
+    answer:"The first serving team gets only one server (starts as 'server 2') to offset the advantage",
+    explain:"To balance the first-serve advantage, the team serving first only gets ONE fault before side-out — so they're treated as 'server 2' from the start: 0-0-2." },
+
+  { category:"scoring",
+    q:"In doubles, when does the serving team switch sides (left/right)?",
+    options:["Only after they win a point (rally)","After every rally","Never during a game","Only on a side out"],
+    answer:"Only after they win a point (rally)",
+    explain:"Only the serving team switches sides, and only when they score. Players stay put when they lose a rally (the serve just moves to server 2 or side-outs)." },
+
+  { category:"scoring",
+    q:"If the serving team's score is EVEN, the correct server serves from which side?",
+    options:["The right/even court","The left/odd court","Either side","The middle"],
+    answer:"The right/even court",
+    explain:"Even score → serve from the right (even) court; odd score → serve from the left (odd) court. This is how players know if they're positioned correctly." },
+
+  { category:"kitchen",
+    q:"Can a player's PADDLE touch the kitchen line during a volley if their feet do not?",
+    options:["No — that's still a fault","Yes, only feet matter","Only if the paddle is dropped","Yes, paddles are exempt"],
+    answer:"No — that's still a fault",
+    explain:"If anything you're wearing or carrying (including your paddle) touches the NVZ or its line during/after a volley due to momentum, it's a fault." },
+
+  { category:"faults",
+    q:"Which of these is a service fault in pickleball (traditional volley serve)?",
+    options:[
+      "Contacting the ball above the waist",
+      "Hitting the ball underhand",
+      "Serving from behind the baseline",
+      "Serving diagonally cross-court"],
+    answer:"Contacting the ball above the waist",
+    explain:"A legal volley serve must be underhand with contact below the waist (navel), paddle head below the wrist. Cross-court, behind the baseline, underhand are all required/legal." },
+];
+
+function genKnowledgeQuestion(cats){
+  const pool = KNOWLEDGE.filter(k => cats.includes(k.category));
+  const base = pick(pool.length ? pool : KNOWLEDGE);
+  return {
+    category: base.category,
+    q: base.q,
+    options: shuffle(base.options),
+    answer: base.answer,
+    explain: base.explain
+  };
+}
+
+function activeCats(){
+  return $$("#catFilter input:checked").map(i => i.value);
+}
+
+function newQuestion(){
+  const cats = activeCats();
+  if (cats.length === 0){
+    $("#quizQuestion").textContent = "Select at least one category above.";
+    $("#quizOptions").innerHTML = "";
+    return;
+  }
+  // decide source: if "scoring" selected, sometimes generate computed scoring Q
+  let q;
+  const useScoringCalc = cats.includes("scoring") && Math.random() < 0.5;
+  if (useScoringCalc){
+    q = Math.random() < 0.65 ? genScoringQuestion() : genKnowledgeQuestion(cats);
+  } else {
+    // knowledge from selected cats (may still include scoring concept Qs)
+    q = genKnowledgeQuestion(cats);
+  }
+  Quiz.current = q;
+  renderQuestion();
+  speak(q.q);
+}
+
+function renderQuestion(){
+  const q = Quiz.current;
+  $("#quizQuestion").textContent = q.q;
+  const wrap = $("#quizOptions");
+  wrap.innerHTML = "";
+  q.options.forEach(opt => {
+    const b = document.createElement("button");
+    b.textContent = opt;
+    b.addEventListener("click", () => answerQuestion(b, opt));
+    wrap.appendChild(b);
+  });
+  const fb = $("#quizFeedback");
+  fb.className = "quiz-feedback";
+  fb.innerHTML = "";
+}
+
+function answerQuestion(btn, choice){
+  const q = Quiz.current;
+  if (!q || btn.disabled) return;
+  const correct = choice === q.answer;
+  // lock all
+  $$("#quizOptions button").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === q.answer) b.classList.add("correct");
+    else if (b === btn) b.classList.add("incorrect");
+  });
+  Quiz.total++;
+  if (correct){ Quiz.score++; Quiz.streak++; } else { Quiz.streak = 0; }
+
+  const fb = $("#quizFeedback");
+  fb.classList.add("show", correct ? "good" : "bad");
+  fb.innerHTML = (correct ? "✅ Correct!" : `❌ Incorrect. Correct answer: ${escapeHtml(q.answer)}`)
+    + `<small>${escapeHtml(q.explain)}</small>`;
+
+  updateQuizStats();
+  speak(correct ? "Correct!" : `Incorrect. The answer is ${q.answer}.`);
+}
+
+function updateQuizStats(){
+  $("#qScore").textContent = Quiz.score;
+  $("#qTotal").textContent = Quiz.total;
+  $("#qStreak").textContent = Quiz.streak;
+  $("#qAcc").textContent = Quiz.total ? Math.round(Quiz.score/Quiz.total*100) + "%" : "—";
+}
+
+/* =========================================================
+   EVENT WIRING
+   ========================================================= */
+// mode segmented control
+$$("#modeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    $$("#modeSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    State.mode = btn.dataset.mode;
+    const dbl = State.mode === "doubles";
+    $("#a2wrap").style.display = dbl ? "" : "none";
+    $("#b2wrap").style.display = dbl ? "" : "none";
+  });
+});
+
+// audio toggle
+function setAudio(on){
+  State.audio = on;
+  const sw = $("#audioSwitch");
+  sw.classList.toggle("on", on);
+  sw.setAttribute("aria-checked", String(on));
+  $("#audioState").textContent = on ? "On" : "Off";
+  if (!on && "speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+$("#audioSwitch").addEventListener("click", () => setAudio(!State.audio));
+$("#audioSwitch").addEventListener("keydown", (e) => {
+  if (e.key === " " || e.key === "Enter"){ e.preventDefault(); setAudio(!State.audio); }
+});
+
+// start / reset
+$("#startBtn").addEventListener("click", startGame);
+$("#btnReset").addEventListener("click", () => {
+  resetScores(); render();
+  speak(State.mode === "doubles" ? "New game. Zero, zero, two." : "New game. Zero, zero.");
+});
+
+// tabs
+$$("#tabs button").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+// practice controls
+$("#btnServeWin").addEventListener("click", () => { pushHistory(); servingTeamScores(); });
+$("#btnRecvWin").addEventListener("click", () => { pushHistory(); receivingTeamWinsRally(); });
+$("#btnLet").addEventListener("click", () => { pushHistory(); letServe(); });
+$("#btnUndo").addEventListener("click", undo);
+$("#btnSpeak").addEventListener("click", () => { State.audio || setAudio(true); speak(spokenScore()); });
+
+// quiz controls
+$("#btnNewQ").addEventListener("click", newQuestion);
+$("#btnRepeatQ").addEventListener("click", () => { if (Quiz.current) speak(Quiz.current.q); });
+
+// init
+setAudio(true);
+updateQuizStats();
+</script>
+</body>
+</html>
